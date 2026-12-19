@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>عيد ميلاد مصعب</title>
+<meta name="description" content="تهنئة عيد ميلاد لمصعب: عود كيجري، سربة، وبارود.">
+<meta name="theme-color" content="#7a1230">
+<meta name="robots" content="noindex,noimageindex">
+<meta property="og:title" content="عيد ميلاد سعيد يا مصعب">
+<meta property="og:description" content="العود مسرّج وواجد، حل وشوف.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 5c-5 12-2 22 5 23l1-5C8 20 9 12 12 6zM25 5c5 12 2 22-5 23l-1-5c5-3 4-11 1-17z' fill='%23c2132f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rakkas&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#c2132f;--gold:#f2b632;--cream:#fff6e6;--ink:#2b0d12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#7a1230;color:var(--cream);font:17px/1.7 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1}
+section{height:170vh;height:170svh}
+.in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  width:min(1240px,100%);margin:auto;padding:64px max(5vw,20px) 20vh}
+.in>*{width:min(540px,46%)}
+h1,h2{font-family:Rakkas,"Readex Pro",serif;font-weight:400;line-height:1.1;margin:0 0 16px;text-wrap:balance}
+h1{font-size:clamp(50px,7.4vw,108px)}
+h2{font-size:clamp(34px,4.4vw,58px)}
+p{margin:0 0 14px;text-wrap:pretty}
+button{font:600 16px/1.2 "Readex Pro",Tahoma,sans-serif;min-height:44px;padding:10px 20px;border:0;border-radius:8px;cursor:pointer;background:var(--gold);color:var(--ink)}
+button:hover{background:#ffcb57}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#snd{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;z-index:5;background:rgba(43,13,18,.72);color:var(--cream);font-size:14px;padding:8px 16px}
+#snd:hover{background:var(--ink)}
+
+/* التصاور: رايات مركوزين فالمحرك */
+#pics{height:340vh}
+#pics .in{width:100%;max-width:none;padding:64px 0 0;justify-content:flex-start;overflow:hidden}
+#pics h2{width:auto;padding-inline:max(5vw,20px);margin-bottom:10px}
+#strip{display:flex;gap:clamp(28px,5vw,80px);width:max-content;padding-inline:max(5vw,20px);will-change:transform}
+figure{margin:0;position:relative;width:calc(31.5vh + 20px);padding-top:10px}
+figure::before,figure::after{content:"";position:absolute;top:0;width:7px;height:100vh;background:linear-gradient(90deg,#6b2f18,#b4663a);border-radius:4px;z-index:-1}
+figure::before{right:-5px}figure::after{left:-5px}
+.flag{background:var(--red);padding:10px 10px 0;transform-origin:top;animation:sway 3.6s ease-in-out infinite alternate}
+figure:nth-child(even) .flag{background:#0c6b4f;animation-delay:-1.7s}
+.flag img,.flag svg{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#f4d9a8}
+.flag button{display:block;padding:0;width:100%;background:none;border-radius:0}
+figcaption{padding:8px 4px 10px;text-align:center;font-weight:600}
+.fr{display:block;height:14px;background:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 8px);margin-inline:-10px}
+@keyframes sway{from{transform:perspective(900px) rotateX(-3deg) skewX(-.8deg)}to{transform:perspective(900px) rotateX(4deg) skewX(.8deg)}}
+
+/* الحكم */
+.paper{background:#fffaf0;color:#25160f;padding:clamp(18px,2.6vw,34px);position:relative;box-shadow:10px 12px 0 rgba(30,10,20,.28);transform:rotate(-1.2deg)}
+.paper h2{color:#25160f;font-size:clamp(28px,3.2vw,42px);margin-bottom:8px}
+.paper p{margin-bottom:10px}
+.paper strong{color:#9b0f26}
+.seal{position:absolute;left:-6px;bottom:-34px;width:104px;transform:rotate(-14deg)}
+
+/* الإيديتور */
+.ed{background:#1d1420;box-shadow:10px 12px 0 rgba(30,10,20,.28);direction:ltr;text-align:left;border-radius:10px;overflow:hidden}
+.ed header{background:#31213a;padding:9px 16px;font:500 14px "JetBrains Mono",monospace;color:#d9c9de}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:500 15px/1.95 "JetBrains Mono","Readex Pro",monospace;color:#f3e9f2}
+pre i{font-style:normal;color:#ff8d7a}pre u{text-decoration:none;color:#8fd6ff}
+pre button{font:inherit;line-height:1.2;min-height:32px;padding:3px 10px;background:#4b2f57;color:#ffd987;border-radius:6px}
+pre button:hover{background:#64407a}
+.ed .go{margin:0 16px 16px}
+.sub{margin:26px 0 0;font-size:15px}
+
+#fire .in{transition:opacity .5s}
+#fire.on .in{opacity:0;pointer-events:none}
+#fire{height:200vh}
+#fire .in{justify-content:flex-start;padding-top:clamp(64px,10vh,110px)}#fire .in>*{width:min(760px,100%)}
+footer{font-size:14px;margin-top:22px}
+dialog{border:0;padding:0;background:none;max-width:94vw}dialog img{display:block;max-width:94vw;max-height:90vh}dialog::backdrop{background:rgba(25,6,14,.88)}
+
+@media(min-width:821px){figure{width:calc(28.5vh + 20px)}}
+@media(max-width:820px){
+  .in{justify-content:flex-start;padding-top:72px}
+  .in>*{width:100%}
+  h1{font-size:clamp(52px,16.5vw,92px)}
+  body{font-size:16px;line-height:1.6}
+  pre{font-size:13.5px;line-height:1.85;padding:10px 14px}.ed .go{margin:0 14px 12px}
+  .sub{display:none}
+  .seal{width:84px;bottom:-40px}
+}
+@media(prefers-reduced-motion:reduce){.flag{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="فارس ديال التبوريضة راكب على عود كيجري"></canvas>
+<button id="snd" aria-pressed="false">شعل الصوت</button>
+
+<main>
+<section data-sky="0"><div class="in">
+  <h1>عيد ميلاد سعيد يا مصعب</h1>
+  <p>اليوم نهارك، والعود مسرّج وواجد. هبط فالصفحة وهو يجري معاك.</p>
+</div></section>
+
+<section data-sky="1"><div class="in">
+  <h2>كاين اللي كيتفرج، وكاين اللي كيركب</h2>
+  <p>العود ما كيعطي الثقة ديالو لأي واحد. كيعطيها للي كيوكلو، وينقّيه، ويصبر عليه.</p>
+  <p>وأنت كتربي الخيل وكتركب فالتبوريضة، يعني هاد الثقة ربحتيها بيديك.</p>
+</div></section>
+
+<section id="pics" data-sky="2"><div class="in">
+  <h2>الرايات ديال مصعب</h2>
+  <div id="strip"></div>
+</div></section>
+
+<section data-sky="3"><div class="in">
+  <article class="paper">
+    <h2>حكم نهائي</h2>
+    <p>باسم الصحبة والمحبة، وبعد الاطلاع على الملف، حكمات المحكمة على السيد <strong>مصعب</strong> بـ:</p>
+    <p><strong>عام كامل ديال الفرحة والنجاح</strong>، مع النفاذ المعجل، وبلا حق فالاستئناف.</p>
+    <p>والخيل شاهدة على هادشي.</p>
+    <svg class="seal" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#b3122c"><circle cx="60" cy="60" r="55" stroke-width="5"/><circle cx="60" cy="60" r="46" stroke-width="2"/><path d="M60 26v50M36 38h48M45 82h30M36 38l-11 24h22zM84 38L73 62h22z" stroke-width="4" stroke-linejoin="round"/><path d="M25 62c2 9 20 9 22 0M73 62c2 9 20 9 22 0" stroke-width="4"/></g></svg>
+  </article>
+</div></section>
+
+<section data-sky="4"><div class="in">
+  <h2>القراية قانون، والقلب مع الكود</h2>
+  <div class="ed">
+    <header>mosaab.js</header>
+<pre><i>const</i> horse = {
+  coat:  <button id="coat" aria-label="بدل لون العود">"كميت"</button>,
+  speed: <button id="speed" aria-label="بدل السرعة">1</button>,
+  dust:  <button id="dust" aria-label="بدل الغبرة">"code"</button>,
+};
+mosaab.<u>ride</u>(horse);</pre>
+    <button class="go" id="jump">horse.jump()</button>
+  </div>
+  <p class="sub">ورك على القيم وشوف العود شنو غيدير.</p>
+</div></section>
+
+<section id="fire" data-sky="5"><div class="in">
+  <h2>السربة كاملة جات على قبلك</h2>
+  <p>كل عام وأنت فارس: فالمحرك، وفالمحكمة، وفالكود. الله يطوّل عمرك ويحقق ليك اللي فبالك.</p>
+  <button id="shot" style="width:auto">طلق البارود</button>
+  <footer>من عند صاحبك المهدي وهبي</footer>
+</div></section>
+</main>
+<dialog id="big"><img alt=""></dialog>
+
+<script src="photos.js?v=2"></script>
+<script src="horse.js?v=2"></script>
+<script src="main.js?v=2"></script>
+</body>
+</html>
