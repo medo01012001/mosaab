@@ -8,7 +8,7 @@ const COATS = {
 const GROUND = 128;
 // زوايا الرجلين فالجرية (0 = لتحت، + = للقدام)
 const FORE = [[32, 28], [8, 4], [-20, -26], [-36, -62], [-18, -115], [25, -95], [55, -10], [48, 38]];
-const HIND = [[55, -5, 30], [35, -25, 10], [8, -42, -15], [-12, -58, -45], [0, -75, -85], [35, -70, -60], [62, -45, -10], [65, -15, 28]];
+const HIND = [[50, -8, 26], [32, -24, 8], [12, -38, -12], [-4, -46, -34], [6, -58, -68], [32, -60, -54], [54, -42, -10], [58, -16, 24]];
 const OFFS = { hl: 0, hr: .1, fl: .38, fr: .5 };
 const mod = (a, n) => ((a % n) + n) % n;
 
@@ -28,7 +28,7 @@ function foreLeg(t, dx = 0) {
 }
 function hindLeg(t, dx = 0) {
   const [a, b, c] = key(HIND, t);
-  return chain(-52 + dx, -6, [a, b, c, c + 24], [38, 46, 40, 14]);
+  return chain(-47 + dx, -8, [a, b, c, c + 24], [37, 43, 39, 14]);
 }
 // العلو ديال الجسم باش الحافر يقيس الأرض
 const LIFT = (() => {
@@ -51,7 +51,7 @@ function limb(c, p, q, w1, w2) {
 }
 function drawLeg(c, p, hind, col, sock) {
   c.fillStyle = col;
-  const w = hind ? [40, 21, 12, 9, 10] : [27, 13, 9, 10];
+  const w = hind ? [33, 19, 11, 8.5, 10] : [27, 13, 9, 10];
   for (let i = 0; i < p.length - 2; i++) limb(c, p[i], p[i + 1], w[i], w[i + 1]);
   const a = p[p.length - 2], b = p[p.length - 1];
   if (sock) { c.fillStyle = sock; const u = p[p.length - 3], m = [a[0] + (u[0] - a[0]) * .4, a[1] + (u[1] - a[1]) * .4]; limb(c, m, a, 9.5, 10); }
@@ -84,18 +84,18 @@ function drawRider(c, o) {
   drawLeg(c, foreLeg(t - OFFS.fr, 8), false, k.far);
 
   // الزنطيط
-  c.fillStyle = k.mane; c.beginPath(); c.moveTo(-70, -30);
-  c.bezierCurveTo(-92, -42, -112, -30 + wave(1) * 5, -150, -20 + wave(2) * 9);
+  c.fillStyle = k.mane; c.beginPath(); c.moveTo(-60, -32);
+  c.bezierCurveTo(-80, -42, -106, -30 + wave(1) * 5, -150, -20 + wave(2) * 9);
   c.bezierCurveTo(-140, -16 + wave(2) * 9, -132, -14 + wave(2) * 8, -124, -12 + wave(2) * 7); c.bezierCurveTo(-134, -6 + wave(3) * 8, -144, 0 + wave(3) * 8, -158, 2 + wave(3) * 9); c.bezierCurveTo(-142, 6 + wave(3) * 8, -130, 6 + wave(3) * 7, -118, 4 + wave(2) * 6); c.bezierCurveTo(-124, 10 + wave(3) * 7, -130, 15 + wave(3) * 7, -140, 20 + wave(3) * 8);
-  c.bezierCurveTo(-120, 8, -98, 0 + wave(1) * 4, -76, -10); c.closePath(); c.fill();
+  c.bezierCurveTo(-120, 8, -92, -4 + wave(1) * 4, -67, -18); c.closePath(); c.fill();
 
   // الجسم
   const body = () => {
-    c.beginPath(); M(-80, -8);
-    C(-84, -30, -64, -42, -42, -39); C(-20, -35, 4, -29, 24, -34); C(38, -38, 48, -46, 58, -60);
+    c.beginPath(); M(-68, -8);
+    C(-74, -22, -64, -35, -44, -37); C(-20, -35, 4, -29, 24, -34); C(38, -38, 48, -46, 58, -60);
     C(68, -78, 80, -97, 97, -101); C(108, -99, 119, -82, 130, -66); C(138, -56, 138, -47, 130, -44);
     C(123, -41, 118, -45, 113, -51); C(106, -58, 100, -58, 96, -56); C(92, -44, 90, -22, 80, 0);
-    C(73, 22, 58, 31, 42, 31); C(14, 37, -20, 33, -40, 22); C(-64, 26, -78, 12, -80, -8); c.closePath();
+    C(73, 22, 58, 31, 42, 31); C(14, 35, -12, 28, -34, 15); C(-52, 16, -65, 6, -68, -8); c.closePath();
   };
   const g = c.createLinearGradient(0, -60, 0, 36);
   g.addColorStop(0, k.light); g.addColorStop(.45, k.base); g.addColorStop(1, k.shade);
@@ -107,12 +107,12 @@ function drawRider(c, o) {
   c.globalAlpha = 1; c.restore();
 
   // الرجلين القراب
-  drawLeg(c, hindLeg(t), true, k.base, '#efe7dc');
-  drawLeg(c, foreLeg(t - OFFS.fl), false, k.base, '#efe7dc');
-  c.fillStyle = k.base; c.beginPath(); c.ellipse(-54, -8, 25, 27, .2, 0, 7); c.fill();
-  c.strokeStyle = k.shade; c.globalAlpha = .5; c.lineWidth = 2;
-  c.beginPath(); c.arc(50, 2, 25, -.3, 1.5); c.stroke();
-  c.beginPath(); c.arc(-52, -6, 27, -.5, .9); c.stroke(); c.globalAlpha = 1;
+  drawLeg(c, hindLeg(t), true, g, '#efe7dc');
+  drawLeg(c, foreLeg(t - OFFS.fl), false, g, '#efe7dc');
+  c.fillStyle = g; c.beginPath(); c.ellipse(-48, -12, 18, 21, .25, 0, 7); c.fill();
+  c.strokeStyle = k.shade; c.globalAlpha = .35; c.lineWidth = 2;
+  c.beginPath(); c.arc(50, 2, 25, -.1, 1.2); c.stroke(); // الكتف
+  c.beginPath(); c.moveTo(-31, -14); c.quadraticCurveTo(-25, 2, -29, 15); c.stroke(); c.globalAlpha = 1; // الفخد
 
   // الوذنين، العين، المنخر
   c.fillStyle = k.base;
