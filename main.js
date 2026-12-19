@@ -17,7 +17,7 @@ const SKY = [
 const GLYPH = { code: ['{ }', '< >', ';', '=>', '( )', '//', '[ ]', '0', '1'], law: ['§', 'مادة', 'حق', 'عدل', 'فصل'] };
 const DUSTS = ['code', 'تراب', 'ورد'];
 const secs = [...document.querySelectorAll('section')], strip = $('#strip');
-let W, H, dist = 0, phase = 0, vel = 0, lastY = scrollY, last = 0, now = 0;
+let W, H, CH, dist = 0, phase = 0, vel = 0, lastY = scrollY, last = 0, now = 0;
 let coat = 'كميت', speed = 1, dustKind = 'code', jumpV = 0, jumpY = 0, sorba = 0, aim = 0, flash = 0, shotAt = -1;
 let parts = [], name = [];
 // نفخة رطبة ديال الدخان، كترسم مرة وحدة
@@ -126,9 +126,12 @@ function fire() {
 let VH = innerHeight; // علو ثابت: ما كيتبدلش ملي كيتخبى شريط المتصفح فالتيليفون
 function resize() {
   const r = cv.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
-  VH = $('#hero .in').offsetHeight;
-  if (r.width === W && r.height === H && cv.width === Math.floor(W * q)) return; // بلا ما نمسحو الرسم على والو
-  W = r.width; H = r.height; cv.width = W * q; cv.height = H * q; c.setTransform(q, 0, 0, q, 0, 0);
+  const vh = $('#hero .in').offsetHeight;
+  // H = العلو اللي كيبان بصح ملي كيكونو الشرائط ديال المتصفح محلولين، باش ما يتقطعوش رجلين الخيل.
+  // CH = الكانڤاس كامل: كيزيد غير الأرض لتحت ملي كيتخبى الشريط
+  H = Math.min(vh, innerHeight, r.width === W && vh === VH ? H : Infinity); VH = vh;
+  if (r.width === W && r.height === CH && cv.width === Math.floor(W * q)) return; // بلا ما نمسحو الرسم على والو
+  W = r.width; CH = r.height; cv.width = W * q; cv.height = CH * q; c.setTransform(q, 0, 0, q, 0, 0);
 }
 addEventListener('resize', () => { resize(); if (still) draw(0); });
 function scene() {
@@ -171,7 +174,7 @@ function draw(dt) {
   let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, top); g.addColorStop(.55, midc); g.addColorStop(.92, low);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   if (night > .02) { c.fillStyle = '#fff'; stars.forEach(p => { c.globalAlpha = night * (.5 + .4 * Math.sin(now * 2 + p[3])); c.beginPath(); c.arc(p[0] * W, p[1] * H, p[2], 0, 7); c.fill(); }); c.globalAlpha = 1; }
-  const sx = W * (wide ? .3 : .34), sy = hz * mix(.12, 1.05, wide ? sun : Math.max(sun, .42)), sr = Math.min(W, H) * (wide ? .15 : .17);
+  const sx = W * (wide ? .3 : .34), sy = hz * mix(.12, 1.05, wide ? sun : Math.max(sun, H < 620 ? .64 : H < 740 ? .58 : .42)), sr = Math.min(W, H) * (wide ? .15 : .17);
   c.fillStyle = 'rgba(255,226,160,.16)'; c.beginPath(); c.arc(sx, sy, sr * 1.5, 0, 7); c.fill();
   c.fillStyle = '#ffdf9a'; c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
   ridge(hz - H * .05, H * .13, .05, .006, .013, far, true);
@@ -186,7 +189,7 @@ function draw(dt) {
   for (let k = 0; k < 26; k++) { const d = (k % 6 + 1) / 6, x = mod(k * 397 + dist * mix(.7, 1.5, d), W + 240) - 120; c.lineWidth = 1 + d * 3; c.beginPath(); c.moveTo(x, hz + d * (H - hz)); c.lineTo(x + 40 + d * 70, hz + d * (H - hz)); c.stroke(); }
 
   // العود
-  const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom * mix(1, wide ? 1 : .68, sorba);
+  const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * (H < 620 ? .33 : .37) / 265, W * .74 / 250)) * zoom * mix(1, wide ? 1 : .68, sorba);
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
   // السربة صف واحد مقاد، ومصعب (اللي كيحكمها) فالطرف ديال اليسر
   const e = 1 - (1 - sorba) ** 3, sp = Math.min(W * (wide ? .18 : .172), 215 * sc);
@@ -244,7 +247,7 @@ function draw(dt) {
     if (a > 7) { stopShot(); $('#shot').textContent = 'عاود الطلقة'; }
     else if (i < 5) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
   }
-  if (flash > 0) { c.fillStyle = `rgba(255,238,200,${flash * .75})`; c.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.4); if (!dt) flash = 0; }
+  if (flash > 0) { c.fillStyle = `rgba(255,238,200,${flash * .75})`; c.fillRect(0, 0, W, CH); flash = Math.max(0, flash - dt * 2.4); if (!dt) flash = 0; }
 }
 
 function pics() {
