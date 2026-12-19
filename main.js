@@ -110,6 +110,9 @@ function nameTargets() { // كنحولو السمية لنقط
 // تسجيل حقيقي ديال سربة: AIM = ملي كيهزو المكاحل، FIRE = الطلقة فالتسجيل (بالثواني)
 const START = .2, AIM = START + 5, FIRE = START + 8.96;
 let t0 = null, held = 0; // t0: وقت بداية التسجيل، باش الصورة تبقى مع الصوت
+// السرعة ديال السربة مع التسجيل: -1 = جرية مهدنة مع العيطة، 1 = الكسيرة ديال الطلقة
+let rush = 0;
+const pace = s => s < 0 || s > FIRE + 1.2 ? 0 : s < AIM ? -1 : mix(-1, 1, clamp((s - AIM) / (FIRE - AIM - .7)) ** 1.3);
 function stopShot() { shotAt = -1; t0 = null; held = 0; name = []; $('#fire').classList.remove('on'); }
 let muzzles = [];
 function fire() {
@@ -202,10 +205,10 @@ function draw(dt) {
   if (sorba > 0) SORBA.forEach(([ct, col], n) => put(mix(W + 260 + n * 90, bx + (n + 1) * sp, e), hy, { t: phase + (n + 1) * .04, coat: ct, saddle: col }));
 
   // الغبرة: رمل، ولا كود، ولا قانون
-  if (dt && jumpY === 0 && Math.random() < dt * (16 + vel * .02)) {
+  if (dt && jumpY === 0 && Math.random() < dt * (16 + vel * .02 + Math.max(0, rush) * 70)) {
     const kind = i === 4 || (i === 3 && f > .5) ? (dustKind === 'code' ? 'code' : dustKind === 'ورد' ? 'rose' : 'sand') : dust;
     const n = kind === 'sand' ? 2 : 1;
-    for (let q = 0; q < n; q++) parts.push({ k: kind === 'sand' ? 'sand' : 'glyph', rose: kind === 'rose', ch: GLYPH[kind]?.[Math.random() * GLYPH[kind].length | 0], x: bx + rnd(10, 95) * sc + (sorba > .9 ? Math.floor(rnd(0, 5)) * sp : 0), y: hy - 4, vx: rnd(90, 240) + vel * .25, vy: rnd(-130, -25) * (kind === 'sand' ? .55 : 1.5), r: kind === 'sand' ? rnd(4, 11) * sc : rnd(17, 27) * Math.min(1.2, sc), g: 16, l: rnd(.7, 1.5), a: 0, w: rnd(-.6, .6) });
+    for (let q = 0; q < n; q++) parts.push({ k: kind === 'sand' ? 'sand' : 'glyph', rose: kind === 'rose', ch: GLYPH[kind]?.[Math.random() * GLYPH[kind].length | 0], x: bx + rnd(10, 95) * sc + (sorba > .9 ? Math.floor(rnd(0, 5)) * sp : 0), y: hy - 4, vx: rnd(90, 240) + vel * .25 + Math.max(0, rush) * 420, vy: rnd(-130, -25) * (kind === 'sand' ? .55 : 1.5), r: kind === 'sand' ? rnd(4, 11) * sc : rnd(17, 27) * Math.min(1.2, sc), g: 16, l: rnd(.7, 1.5), a: 0, w: rnd(-.6, .6) });
   }
   c.textAlign = 'center';
   parts = parts.filter(p => (p.a += dt) < p.l);
@@ -269,6 +272,7 @@ function place() {
   const y = grab ? grab.y : clamp(scrollY / maxY()) * run();
   if (Math.abs(y - knobY) < .2) return;
   knobY = y; knob.style.transform = `translateY(${y}px)`; bar.style.setProperty('--p', y / run());
+  if (y / run() > .9) bar.classList.add('used'); // وصل للخر، ما بقاش محتاج التعليمة
   knob.setAttribute('aria-valuenow', Math.round(y / run() * 100));
 }
 function elevate(dt) {
@@ -316,7 +320,9 @@ function frame(ms) {
   const dy = Math.abs(scrollY - lastY); lastY = scrollY;
   vel += (Math.min(1600, dy / dt) - vel) * Math.min(1, dt * 2.5);
   const v = (330 + vel * .35) * (scene().i === 4 ? mix(1, speed, .5) : 1);
-  dist += v * dt; const old = phase; phase += dt * (1.55 + (v - 330) / 800);
+  const to = pace(shotAt); rush += (to - rush) * Math.min(1, dt * (to === 0 ? 1.3 : 4)); // من بعد الطلقة كيهدنو بشوية
+  const up = Math.max(0, rush), calm = 1 + Math.min(0, rush) * .35;
+  dist += (v * calm + 1500 * up) * dt; const old = phase; phase += dt * ((1.55 + (v - 330) / 800) * calm + 1.1 * up);
   if (jumpV || jumpY > 0) { jumpY += jumpV * dt; jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = jumpV = 0; if (snd) noise(.2, 260, .5); } }
   else if (snd && shotAt < 0) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
   pics(); draw(dt); requestAnimationFrame(frame);
