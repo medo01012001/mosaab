@@ -25,8 +25,12 @@ const puff = col => { const o = document.createElement('canvas'), x = o.getConte
 const SMOKE = puff('245,230,224'), SAND = puff('240,186,118');
 
 // ---------- التصاور
+// الدخلة: الساحة خاوية، من بعد كيدخل الفارس، من بعد الكتبة
+let intro = still ? 99 : 0, ready = !FACE;
+setTimeout(() => ready = true, 4000);
+const RIDE = 1.5, TITLE = 3.5, SUB = 4.3;
 let face = null;
-if (FACE) { const im = new Image(); im.onload = () => face = im; im.src = FACE; }
+if (FACE) { const im = new Image(); im.onload = () => { face = im; ready = true; }; im.onerror = () => ready = true; im.src = FACE; }
 const shoe = i => `<svg viewBox="0 0 200 250" role="img" aria-label="بلاصة تصويرة"><rect width="200" height="250" fill="#f4d9a8"/><circle cx="150" cy="60" r="26" fill="#e8603c"/><path d="M0 160l50-60 34 36 40-52 76 80v90H0z" fill="#d08a4f"/><path d="M0 200q100-40 200 0v50H0z" fill="#a9542f"/><path d="M70 92C44 150 62 190 100 190s56-40 30-98" fill="none" stroke="#7a1230" stroke-width="20"/><path d="M70 92C44 150 62 190 100 190s56-40 30-98" fill="none" stroke="#f2b632" stroke-width="5" stroke-dasharray="1 24" stroke-dashoffset="-12" stroke-linecap="round"/><text x="100" y="236" text-anchor="middle" font-size="17" font-weight="600" fill="#fff6e6" font-family="Readex Pro">التصويرة ${i + 1}</text></svg>`;
 PHOTOS.forEach((p, i) => {
   const f = document.createElement('figure');
@@ -152,7 +156,8 @@ function draw(dt) {
 
   // العود
   const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom;
-  const bx = W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
+  const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
+  const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
   if (i === 5 || (i === 4 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
   const want = shotAt >= 0 && shotAt < 2.6 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
@@ -214,6 +219,12 @@ function pics() {
 }
 function frame(ms) {
   const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; now += dt;
+  if (intro < 6) {
+    if (ready) intro += dt;
+    if (scrollY > innerHeight * .25) intro = 99; // اللي هبط دغيا ما يتسناش
+    const L = document.documentElement.classList;
+    if (intro > TITLE) L.remove('t1'); if (intro > SUB) L.remove('t2');
+  }
   const dy = Math.abs(scrollY - lastY); lastY = scrollY;
   vel += (Math.min(2200, dy / dt) - vel) * Math.min(1, dt * 5);
   const v = (330 + vel * .35) * (scene().i === 4 ? mix(1, speed, .5) : 1);

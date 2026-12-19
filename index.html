@@ -7,13 +7,19 @@
 <meta name="description" content="تهنئة عيد ميلاد لمصعب: عود كيجري، سربة، وبارود.">
 <meta name="theme-color" content="#7a1230">
 <meta name="robots" content="noindex,noimageindex">
-<meta property="og:title" content="عيد ميلاد سعيد يا مصعب">
+<meta property="og:title" content="عيد ميلاد سعيد مصعب">
 <meta property="og:description" content="العود مسرّج وواجد، حل وشوف.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 5c-5 12-2 22 5 23l1-5C8 20 9 12 12 6zM25 5c5 12 2 22-5 23l-1-5c5-3 4-11 1-17z' fill='%23c2132f'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rakkas&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>
+// الدخلة: الكتبة كتبقى مخبية حتى يدخل الفارس (وإلا وقع شي مشكل كتبان بوحدها)
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const r=document.documentElement;r.classList.add('t1','t2');setTimeout(()=>r.classList.remove('t1','t2'),12000)}
+</script>
 <style>
+#hero h1,#hero p{transition:opacity .8s,transform .9s cubic-bezier(.2,.9,.3,1)}
+.t1 #hero h1,.t2 #hero p{opacity:0;transform:translateY(26px)}
 :root{color-scheme:dark;--red:#c2132f;--gold:#f2b632;--cream:#fff6e6;--ink:#2b0d12}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#7a1230;color:var(--cream);font:17px/1.7 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
@@ -90,8 +96,8 @@ dialog{border:0;padding:0;background:none;max-width:94vw}dialog img{display:bloc
 <button id="snd" aria-pressed="false">شعل الصوت</button>
 
 <main>
-<section data-sky="0"><div class="in">
-  <h1>عيد ميلاد سعيد يا مصعب</h1>
+<section id="hero" data-sky="0"><div class="in">
+  <h1>عيد ميلاد سعيد مصعب</h1>
   <p>اليوم نهارك، والعود مسرّج وواجد. هبط فالصفحة وهو يجري معاك.</p>
 </div></section>
 
@@ -140,8 +146,8 @@ mosaab.<u>ride</u>(horse);</pre>
 </main>
 <dialog id="big"><img alt=""></dialog>
 
-<script src="photos.js?v=2"></script>
-<script src="horse.js?v=2"></script>
-<script src="main.js?v=2"></script>
+<script src="photos.js?v=3"></script>
+<script src="horse.js?v=3"></script>
+<script src="main.js?v=3"></script>
 </body>
 </html>
