@@ -76,7 +76,7 @@ addEventListener('message', e => { // ملي تسالي اللقطة كنرجع�
 // ---------- الصوت: شاعل من اللول. المتصفح كيمنعو حتى يورك الزائر أول مرة، وديك الساعة كينطلق بوحدو
 let ac, master, snd = true, video = null;
 const files = {}, clips = {}, playing = new Set();
-for (const n of ['call1', 'call2', 'call3', 'cheer']) files[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+for (const n of ['sorba']) files[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 const live = () => ac && ac.state === 'running';
 function label() {
   const on = snd && live();
@@ -100,9 +100,9 @@ function noise(dur, freq, vol, type = 'lowpass', at = 0) {
   s.connect(f).connect(g).connect(master); s.start(ac.currentTime + at);
 }
 function play(n, vol = 1) {
-  if (!live() || !clips[n]) return;
+  if (!live() || !clips[n]) return null;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = clips[n]; g.gain.value = vol;
-  s.connect(g).connect(master); s.start(); playing.add(s); s.onended = () => playing.delete(s);
+  s.connect(g).connect(master); s.start(); playing.add(s); s.onended = () => playing.delete(s); return ac.currentTime;
 }
 // الفيديو كيخدم: كنسكتو الحوافر باش يتسمع البارود ديالو
 const volume = () => { if (master) master.gain.value = snd && !video ? 1 : 0; };
@@ -134,15 +134,13 @@ function nameTargets() { // كنحولو السمية لنقط
   for (let j = 0; j < o.height; j += st) for (let i = 0; i < o.width; i += st) if (d[((j | 0) * o.width + (i | 0)) * 4 + 3] > 120) pts.push([(W - w) / 2 + i, H * .08 + j]);
   return { pts, st };
 }
-// العيطة ديال المقدم: الوقت، الصوت، الكتبة
-const CALLS = [[.2, 'call1', 'يلاه يا الفرسان!'], [2.5, 'call2', 'هزّوا المكاحل!'], [4.2, 'call3', 'البارود!']], FIRE = 5.2;
-const say = t => { $('#call').textContent = t; $('#call').classList.toggle('show', !!t); };
-function stopShot() { shotAt = -1; name = []; say(''); $('#fire').classList.remove('on'); }
+// تسجيل حقيقي ديال سربة: AIM = ملي كيهزو المكاحل، FIRE = الطلقة فالتسجيل (بالثواني)
+const START = .2, AIM = START + 5, FIRE = START + 8.96;
+let t0 = null, held = 0; // t0: وقت بداية التسجيل، باش الصورة تبقى مع الصوت
+function stopShot() { shotAt = -1; t0 = null; held = 0; name = []; $('#fire').classList.remove('on'); }
 let muzzles = [];
 function fire() {
-  flash = 1; say(''); play('cheer', .5);
-  for (let i = 0; i < 5; i++) noise(1.3, 900 - i * 90, .5, 'lowpass', i * .012);
-  noise(.12, 1800, .5, 'highpass'); noise(2.6, 160, .9, 'lowpass', .02);
+  flash = 1;
   muzzles.forEach(m => { for (let i = 0; i < 16; i++) parts.push({ k: 'smoke', x: m[0], y: m[1], vx: rnd(-60, 160), vy: rnd(-200, -10), r: rnd(8, 26), g: rnd(16, 42), l: rnd(1.6, 3.4), a: 0 }); });
   const { pts, st } = nameTargets(), cols = ['#ffd45e', '#ffe9a8', '#ffc247', '#ffdc7a'];
   name = pts.map(p => { const m = muzzles[Math.random() * muzzles.length | 0] || [W / 2, H * .6]; return { x: m[0], y: m[1], sx: m[0], sy: m[1], tx: p[0], ty: p[1], d: rnd(0, .5), vx: rnd(-40, 40), vy: rnd(-60, 10), r: st * rnd(.36, .56), c: cols[Math.random() * 4 | 0] }; });
@@ -212,7 +210,7 @@ function draw(dt) {
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
   const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
   if (i === 6 || (i === 5 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
-  const want = shotAt >= 2.8 && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
+  const want = shotAt >= AIM && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
   const put = (x, y, o, k = 1) => {
     const z = sc * k;
@@ -252,7 +250,10 @@ function draw(dt) {
   // السمية بالبارود
   if (shotAt >= 0) {
     const before = shotAt; shotAt += dt || 5;
-    for (const [t, n, txt] of CALLS) if (before < t && shotAt >= t) { play(n); say(txt); }
+    if (t0 === null && shotAt >= START) {
+      const sound = play('sorba');
+      if (sound !== null) t0 = sound; else if (snd && (held += dt || 5) < 2) shotAt = START; else t0 = -1;
+    } else if (t0 >= 0 && live()) shotAt = Math.max(before, START + ac.currentTime - t0);
     if (before < FIRE && shotAt >= FIRE) fire();
     const a = shotAt - FIRE;
     for (const p of name) {
@@ -284,7 +285,7 @@ function frame(ms) {
   const v = (330 + vel * .35) * (scene().i === 4 ? mix(1, speed, .5) : 1);
   dist += v * dt; const old = phase; phase += dt * (1.55 + (v - 330) / 800);
   if (jumpV || jumpY > 0) { jumpY += jumpV * dt; jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = jumpV = 0; if (snd) noise(.2, 260, .5); } }
-  else if (snd) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
+  else if (snd && shotAt < 0) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
   if (video && !document.fullscreenElement && scene().i !== 5) stopVideo();
   pics(); draw(dt); requestAnimationFrame(frame);
 }

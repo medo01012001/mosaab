@@ -28,7 +28,7 @@ section{height:170vh;height:170svh}
 .in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
   width:min(1240px,100%);margin:auto;padding:64px max(5vw,20px) 20vh}
 .in>*{width:min(540px,46%)}
-h1,h2,#call{font-family:Lalezar,"Readex Pro",sans-serif;font-weight:400;line-height:1.15;margin:0 0 16px;text-wrap:balance}
+h1,h2{font-family:Lalezar,"Readex Pro",sans-serif;font-weight:400;line-height:1.15;margin:0 0 16px;text-wrap:balance}
 h1{font-size:clamp(50px,7.4vw,108px)}
 h2{font-size:clamp(34px,4.4vw,58px)}
 p{margin:0 0 14px;text-wrap:pretty}
@@ -87,10 +87,9 @@ pre button:hover{background:#64407a}
 #fire .in{transition:opacity .5s}
 #fire.on .in{opacity:0;pointer-events:none}
 #fire{height:200vh}
-#call{position:fixed;inset:16vh 16px auto;margin:0;text-align:center;font-size:clamp(44px,8vw,104px);color:#ffd45e;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .15s,transform .25s}
-#call.show{opacity:1;transform:none}
 #fire .in{justify-content:flex-start;padding-top:clamp(64px,10vh,110px)}#fire .in>*{width:min(760px,100%)}
 footer{font-size:14px;margin-top:22px}
+footer small{display:block;font-size:13px;margin-top:4px;opacity:.85}footer a{color:inherit}
 dialog{border:0;padding:0;background:none;max-width:94vw}dialog img{display:block;max-width:94vw;max-height:90vh}dialog::backdrop{background:rgba(25,6,14,.88)}
 
 @media(min-width:821px){figure{width:calc(28.5vh + 20px)}}
@@ -110,7 +109,6 @@ dialog{border:0;padding:0;background:none;max-width:94vw}dialog img{display:bloc
 <body>
 <canvas id="cv" role="img" aria-label="فارس ديال التبوريضة راكب على عود كيجري"></canvas>
 <button id="snd" aria-pressed="false">ورك باش يخدم الصوت</button>
-<div id="call" role="status"></div>
 
 <main>
 <section id="hero" data-sky="0"><div class="in">
@@ -163,13 +161,13 @@ mosaab.<u>ride</u>(horse);</pre>
   <h2>السربة كاملة جات على قبلك</h2>
   <p>كل عام وأنت فارس: فالمحرك، وفالمحكمة، وفالكود. الله يطوّل عمرك ويحقق ليك اللي فبالك.</p>
   <button id="shot" style="width:auto">طلق البارود</button>
-  <footer>من عند صاحبك المهدي وهبي</footer>
+  <footer>من عند صاحبك المهدي وهبي<small>صوت السربة من تسجيلات <a href="https://www.youtube.com/watch?v=EkRzx7FuVVw" target="_blank" rel="noopener">الضيف تيڤي</a> و<a href="https://www.youtube.com/watch?v=9iDkMWr4B3M" target="_blank" rel="noopener">Salah tv</a>، مقصوصة (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY</a>)</small></footer>
 </div></section>
 </main>
 <dialog id="big"><img alt=""></dialog>
 
-<script src="photos.js?v=5"></script>
-<script src="horse.js?v=5"></script>
-<script src="main.js?v=5"></script>
+<script src="photos.js?v=6"></script>
+<script src="horse.js?v=6"></script>
+<script src="main.js?v=6"></script>
 </body>
 </html>
