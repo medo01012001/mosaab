@@ -153,7 +153,7 @@ function tent(x, y, s, dark) { // الخزانة
   c.restore();
 }
 const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random() * .5, rnd(.6, 1.7), rnd(0, 6)]);
-const SORBA = [['أدهم', '#0c6b4f', -.95, -.055], ['أشهب', '#c2132f', -.48, -.015], ['أشقر', '#d98a1c', .5, -.015], ['أدهم', '#1d5f8a', .98, -.055]];
+const SORBA = [['أشهب', '#0c6b4f'], ['أدهم', '#c2132f'], ['أشقر', '#d98a1c'], ['أدهم', '#1d5f8a']];
 
 function draw(dt) {
   const { i, f, s } = scene(), [top, midc, low, far, near, gr, grl, sun, dust, zoom, night] = s;
@@ -178,9 +178,11 @@ function draw(dt) {
   for (let k = 0; k < 26; k++) { const d = (k % 6 + 1) / 6, x = mod(k * 397 + dist * mix(.7, 1.5, d), W + 240) - 120; c.lineWidth = 1 + d * 3; c.beginPath(); c.moveTo(x, hz + d * (H - hz)); c.lineTo(x + 40 + d * 70, hz + d * (H - hz)); c.stroke(); }
 
   // العود
-  const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom;
+  const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom * mix(1, wide ? 1 : .68, sorba);
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
-  const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
+  // السربة صف واحد مقاد، ومصعب (اللي كيحكمها) فالطرف ديال اليسر
+  const e = 1 - (1 - sorba) ** 3, sp = Math.min(W * (wide ? .18 : .172), 215 * sc);
+  const bx = away + mix(W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5), W * .5 - sp * 2, e);
   if (i === 5 || (i === 4 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
   const want = shotAt >= AIM && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
@@ -190,18 +192,15 @@ function draw(dt) {
     c.save(); c.translate(x, y - GROUND * z - (o.jy || 0)); c.scale(-z, z); const m = drawRider(c, { time: now, aim, ...o }).muzzle; c.restore();
     muzzles.push([x - m[0] * z, y - GROUND * z + m[1] * z]);
   };
-  if (sorba > 0) {
-    const e = 1 - (1 - sorba) ** 3, sp = wide ? 330 * sc : 150 * sc;
-    SORBA.forEach(([ct, col, ox, oy], n) => put(mix(W + 260 + n * 90, bx + ox * sp * (wide ? 1.1 : 1), e), gy + oy * H, { t: phase + n * .13, coat: ct, saddle: col }, 1 + oy * 2));
-  }
   const hy = gy + H * .035;
   put(bx, hy, { t: jumpY > 0 ? .9 : phase, coat, face, jy: jumpY, pitch: jumpY > 0 ? clamp(jumpV / 2200, -.22, .22) : 0 });
+  if (sorba > 0) SORBA.forEach(([ct, col], n) => put(mix(W + 260 + n * 90, bx + (n + 1) * sp, e), hy, { t: phase + (n + 1) * .04, coat: ct, saddle: col }));
 
   // الغبرة: رمل، ولا كود، ولا قانون
   if (dt && jumpY === 0 && Math.random() < dt * (16 + vel * .02)) {
     const kind = i === 4 || (i === 3 && f > .5) ? (dustKind === 'code' ? 'code' : dustKind === 'ورد' ? 'rose' : 'sand') : dust;
     const n = kind === 'sand' ? 2 : 1;
-    for (let q = 0; q < n; q++) parts.push({ k: kind === 'sand' ? 'sand' : 'glyph', rose: kind === 'rose', ch: GLYPH[kind]?.[Math.random() * GLYPH[kind].length | 0], x: bx + rnd(10, 95) * sc, y: hy - 4, vx: rnd(90, 240) + vel * .25, vy: rnd(-130, -25) * (kind === 'sand' ? .55 : 1.5), r: kind === 'sand' ? rnd(4, 11) * sc : rnd(17, 27) * Math.min(1.2, sc), g: 16, l: rnd(.7, 1.5), a: 0, w: rnd(-.6, .6) });
+    for (let q = 0; q < n; q++) parts.push({ k: kind === 'sand' ? 'sand' : 'glyph', rose: kind === 'rose', ch: GLYPH[kind]?.[Math.random() * GLYPH[kind].length | 0], x: bx + rnd(10, 95) * sc + (sorba > .9 ? Math.floor(rnd(0, 5)) * sp : 0), y: hy - 4, vx: rnd(90, 240) + vel * .25, vy: rnd(-130, -25) * (kind === 'sand' ? .55 : 1.5), r: kind === 'sand' ? rnd(4, 11) * sc : rnd(17, 27) * Math.min(1.2, sc), g: 16, l: rnd(.7, 1.5), a: 0, w: rnd(-.6, .6) });
   }
   c.textAlign = 'center';
   parts = parts.filter(p => (p.a += dt) < p.l);
