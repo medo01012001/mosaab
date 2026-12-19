@@ -44,22 +44,41 @@ PHOTOS.forEach((p, i) => {
 });
 $('#big').onclick = e => e.currentTarget.close();
 
-// ---------- الصوت
-let ac, snd = false;
+// ---------- الصوت: شاعل من اللول. المتصفح كيمنعو حتى يورك الزائر أول مرة، وديك الساعة كينطلق بوحدو
+let ac, master, snd = true;
+const files = {}, clips = {}, playing = new Set();
+for (const n of ['call1', 'call2', 'call3', 'cheer']) files[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+const live = () => ac && ac.state === 'running';
+function label() {
+  const on = snd && live();
+  $('#snd').textContent = on ? 'طفي الصوت' : snd ? 'ورك باش يخدم الصوت' : 'شعل الصوت';
+  $('#snd').setAttribute('aria-pressed', !!on);
+}
+function wake() {
+  if (!ac) {
+    ac = new (window.AudioContext || webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination);
+    ac.onstatechange = label;
+    for (const n in files) files[n].then(d => d && ac.decodeAudioData(d)).then(d => clips[n] = d).catch(() => {});
+  }
+  if (!live()) ac.resume().then(label).catch(() => {});
+}
 function noise(dur, freq, vol, type = 'lowpass', at = 0) {
-  if (!ac) return;
+  if (!live()) return;
   const n = ac.sampleRate * dur | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = b; f.type = type; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + at);
+  s.connect(f).connect(g).connect(master); s.start(ac.currentTime + at);
 }
-function setSound(on) {
-  if (on) { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); }
-  snd = on; $('#snd').textContent = on ? 'طفي الصوت' : 'شعل الصوت'; $('#snd').setAttribute('aria-pressed', on);
+function play(n, vol = 1) {
+  if (!live() || !clips[n]) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = clips[n]; g.gain.value = vol;
+  s.connect(g).connect(master); s.start(); playing.add(s); s.onended = () => playing.delete(s);
 }
-let chose = false;
-$('#snd').onclick = () => { chose = true; setSound(!snd); };
+function setSound(on) { snd = on; wake(); master.gain.value = on ? 1 : 0; label(); }
+$('#snd').onclick = () => setSound(!(snd && live()));
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, e => { if (snd && !live() && !e.target.closest?.('#snd')) wake(); }, { passive: true });
+wake(); label();
 
 // ---------- اللعب بالكود
 const names = Object.keys(COATS);
@@ -72,22 +91,25 @@ $('#jump').onclick = jump;
 // ---------- البارود
 $('#shot').onclick = () => {
   if (shotAt >= 0) return;
-  if (!chose) setSound(true);
   shotAt = 0; $('#fire').classList.add('on');
 };
 function nameTargets() { // كنحولو السمية لنقط
   const o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true });
   const w = Math.min(W * .86, 900), h = Math.min(H * .42, w * .6); o.width = w; o.height = h;
   let fs = h * .8; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-  x.font = `${fs}px Rakkas`; const mw = x.measureText('مصعب').width; if (mw > w * .94) x.font = `${fs *= w * .94 / mw}px Rakkas`;
+  x.font = `${fs}px Lalezar`; const mw = x.measureText('مصعب').width; if (mw > w * .94) x.font = `${fs *= w * .94 / mw}px Lalezar`;
   x.fillText('مصعب', w / 2, h / 2);
   const d = x.getImageData(0, 0, o.width, o.height).data, pts = [], st = Math.max(3.5, w / 170);
   for (let j = 0; j < o.height; j += st) for (let i = 0; i < o.width; i += st) if (d[((j | 0) * o.width + (i | 0)) * 4 + 3] > 120) pts.push([(W - w) / 2 + i, H * .08 + j]);
   return { pts, st };
 }
+// العيطة ديال المقدم: الوقت، الصوت، الكتبة
+const CALLS = [[.2, 'call1', 'يلاه يا الفرسان!'], [2.5, 'call2', 'هزّوا المكاحل!'], [4.2, 'call3', 'البارود!']], FIRE = 5.2;
+const say = t => { $('#call').textContent = t; $('#call').classList.toggle('show', !!t); };
+function stopShot() { shotAt = -1; name = []; say(''); $('#fire').classList.remove('on'); }
 let muzzles = [];
 function fire() {
-  flash = 1;
+  flash = 1; say(''); play('cheer', .5);
   for (let i = 0; i < 5; i++) noise(1.3, 900 - i * 90, .5, 'lowpass', i * .012);
   noise(.12, 1800, .5, 'highpass'); noise(2.6, 160, .9, 'lowpass', .02);
   muzzles.forEach(m => { for (let i = 0; i < 16; i++) parts.push({ k: 'smoke', x: m[0], y: m[1], vx: rnd(-60, 160), vy: rnd(-200, -10), r: rnd(8, 26), g: rnd(16, 42), l: rnd(1.6, 3.4), a: 0 }); });
@@ -159,7 +181,7 @@ function draw(dt) {
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
   const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
   if (i === 5 || (i === 4 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
-  const want = shotAt >= 0 && shotAt < 2.6 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
+  const want = shotAt >= 2.8 && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
   const put = (x, y, o, k = 1) => {
     const z = sc * k;
@@ -199,16 +221,17 @@ function draw(dt) {
   // السمية بالبارود
   if (shotAt >= 0) {
     const before = shotAt; shotAt += dt || 5;
-    if (before < 1.3 && shotAt >= 1.3) fire();
-    const a = shotAt - 1.3;
+    for (const [t, n, txt] of CALLS) if (before < t && shotAt >= t) { play(n); say(txt); }
+    if (before < FIRE && shotAt >= FIRE) fire();
+    const a = shotAt - FIRE;
     for (const p of name) {
       const e = clamp((a - p.d) / .9), q = 1 - (1 - e) ** 3, fall = Math.max(0, a - 5.2 - p.d);
       p.x = mix(p.sx, p.tx, q) + p.vx * fall; p.y = mix(p.sy, p.ty, q) - Math.sin(e * Math.PI) * 60 + p.vy * fall + 190 * fall * fall;
       c.globalAlpha = clamp(1 - fall / 1.3) * (.82 + .18 * Math.sin(now * 9 + p.d * 40)); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
     }
     c.globalAlpha = 1;
-    if (a > 7) { shotAt = -1; name = []; $('#fire').classList.remove('on'); $('#shot').textContent = 'عاود الطلقة'; }
-    else if (i < 5 && a > 0) { shotAt = -1; name = []; $('#fire').classList.remove('on'); }
+    if (a > 7) { stopShot(); $('#shot').textContent = 'عاود الطلقة'; }
+    else if (i < 5) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
   }
   if (flash > 0) { c.fillStyle = `rgba(255,238,200,${flash * .75})`; c.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.4); if (!dt) flash = 0; }
 }
