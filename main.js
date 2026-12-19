@@ -83,9 +83,11 @@ wake(); label();
 
 // ---------- اللعب بالكود
 const names = Object.keys(COATS);
-$('#coat').onclick = e => { coat = names[(names.indexOf(coat) + 1) % names.length]; e.target.textContent = `"${coat}"`; };
-$('#speed').onclick = e => { speed = speed % 3 + 1; e.target.textContent = speed; };
-$('#dust').onclick = e => { dustKind = DUSTS[(DUSTS.indexOf(dustKind) + 1) % 3]; e.target.textContent = `"${dustKind}"`; };
+const put$ = (b, text) => { b.querySelector('b').textContent = text; $('pre').classList.add('tried'); };
+const swatch = () => { $('#coat s').style.background = COATS[coat].base; }; swatch();
+$('#coat').onclick = e => { coat = names[(names.indexOf(coat) + 1) % names.length]; put$(e.currentTarget, `"${coat}"`); swatch(); };
+$('#speed').onclick = e => { speed = speed % 3 + 1; put$(e.currentTarget, speed); };
+$('#dust').onclick = e => { dustKind = DUSTS[(DUSTS.indexOf(dustKind) + 1) % 3]; put$(e.currentTarget, `"${dustKind}"`); };
 const jump = () => { if (jumpY === 0 && !still) jumpV = 620; };
 $('#jump').onclick = jump;
 
@@ -118,15 +120,18 @@ function fire() {
 }
 
 // ---------- المشهد
+let VH = innerHeight; // علو ثابت: ما كيتبدلش ملي كيتخبى شريط المتصفح فالتيليفون
 function resize() {
   const r = cv.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
+  VH = $('#hero .in').offsetHeight;
+  if (r.width === W && r.height === H && cv.width === Math.floor(W * q)) return; // بلا ما نمسحو الرسم على والو
   W = r.width; H = r.height; cv.width = W * q; cv.height = H * q; c.setTransform(q, 0, 0, q, 0, 0);
 }
 addEventListener('resize', () => { resize(); if (still) draw(0); });
 function scene() {
-  const y = scrollY + innerHeight * .5;
+  const y = scrollY + VH * .5;
   let i = secs.findIndex(s => y < s.offsetTop + s.offsetHeight); if (i < 0) i = secs.length - 1;
-  const end = secs[i].offsetTop + secs[i].offsetHeight, z = innerHeight * .6;
+  const end = secs[i].offsetTop + secs[i].offsetHeight, z = VH * .6;
   const f = i < secs.length - 1 ? clamp(1 - (end - y) / z) : 0;
   const a = SKY[i], b = SKY[Math.min(i + 1, secs.length - 1)];
   return { i, f, s: a.map((v, j) => typeof v === 'number' ? mix(v, b[j], f) : v[0] === '#' ? blend(v, b[j], f) : f > .5 ? b[j] : v) };
@@ -240,9 +245,65 @@ function draw(dt) {
 }
 
 function pics() {
-  const s = $('#pics'), p = clamp((scrollY - s.offsetTop) / (s.offsetHeight - innerHeight));
+  const s = $('#pics'), p = clamp((scrollY - s.offsetTop) / (s.offsetHeight - VH));
   strip.style.transform = `translateX(${p * Math.max(0, strip.offsetWidth - document.documentElement.clientWidth)}px)`;
 }
+// ---------- المصعد: مقبض كيتشد ويتهبط، والصفحة كتبعو بنعومة
+const bar = $('#lift'), knob = $('#knob');
+let goal = null, pos = 0, grab = null, knobY = -1;
+const maxY = () => document.documentElement.scrollHeight - innerHeight;
+const run = () => bar.clientHeight - knob.offsetHeight;
+// الطوابق: البلاصة فين كل مشهد كيكون واقف وباين كامل
+const floors = () => secs.map(s => [s.offsetTop, Math.min(maxY(), s.offsetTop + s.offsetHeight - VH)]);
+function settle(y) {
+  let best = y, d = Infinity;
+  for (const [a, b] of floors()) { const t = clamp(y, a, b); if (Math.abs(t - y) < d) { d = Math.abs(t - y); best = t; } }
+  return best;
+}
+function glide(y) {
+  if (goal === null) pos = scrollY;
+  goal = clamp(y, 0, maxY());
+  if (still) { scrollTo(0, goal); goal = null; }
+}
+function place() {
+  const y = grab ? grab.y : clamp(scrollY / maxY()) * run();
+  if (Math.abs(y - knobY) < .2) return;
+  knobY = y; knob.style.transform = `translateY(${y}px)`; bar.style.setProperty('--p', y / run());
+  knob.setAttribute('aria-valuenow', Math.round(y / run() * 100));
+}
+function elevate(dt) {
+  if (goal !== null) {
+    pos += (goal - pos) * (1 - Math.exp(-dt * 5.5));
+    if (Math.abs(goal - pos) < .6) pos = goal;
+    scrollTo(0, pos);
+    if (pos === goal && !grab) goal = null;
+  }
+  place();
+}
+knob.addEventListener('pointerdown', e => {
+  e.preventDefault(); knob.setPointerCapture(e.pointerId); knob.focus({ preventScroll: true });
+  grab = { id: e.pointerId, off: e.clientY - Math.max(0, knobY), y: Math.max(0, knobY) };
+  bar.classList.add('held', 'used');
+});
+knob.addEventListener('pointermove', e => {
+  if (grab?.id !== e.pointerId) return;
+  grab.y = clamp(e.clientY - grab.off, 0, run()); glide(grab.y / run() * maxY()); place();
+});
+const drop = e => {
+  if (grab?.id !== e.pointerId) return;
+  grab = null; bar.classList.remove('held');
+  if (goal !== null) glide(settle(goal));
+};
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) knob.addEventListener(n, drop);
+knob.addEventListener('keydown', e => { // بالكلافيي: طابق بطابق
+  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (!d) return;
+  e.preventDefault(); const f = floors().map(x => x[0]), y = goal ?? scrollY;
+  glide(d > 0 ? f.find(t => t > y + 5) ?? maxY() : f.findLast(t => t < y - 5) ?? 0);
+});
+// اللي رجع للسكرول العادي كنخليوه براحتو
+for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { if (!grab) goal = null; }, { passive: true });
+if (still) { addEventListener('scroll', place, { passive: true }); place(); }
+
 function frame(ms) {
   const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; now += dt;
   if (intro < 6) {
@@ -251,15 +312,15 @@ function frame(ms) {
     const L = document.documentElement.classList;
     if (intro > TITLE) L.remove('t1'); if (intro > SUB) L.remove('t2');
   }
+  elevate(dt);
   const dy = Math.abs(scrollY - lastY); lastY = scrollY;
-  vel += (Math.min(2200, dy / dt) - vel) * Math.min(1, dt * 5);
+  vel += (Math.min(1600, dy / dt) - vel) * Math.min(1, dt * 2.5);
   const v = (330 + vel * .35) * (scene().i === 4 ? mix(1, speed, .5) : 1);
   dist += v * dt; const old = phase; phase += dt * (1.55 + (v - 330) / 800);
   if (jumpV || jumpY > 0) { jumpY += jumpV * dt; jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = jumpV = 0; if (snd) noise(.2, 260, .5); } }
   else if (snd && shotAt < 0) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
   pics(); draw(dt); requestAnimationFrame(frame);
 }
-addEventListener('pointerdown', e => { if (!e.target.closest('button,a,dialog,pre,figure') && e.clientY > innerHeight * .5) jump(); });
 resize();
 if (still) { // بلا حركة: كنرسمو غير مع السكرول
   const one = () => { pics(); sorba = scene().i === 5 ? 1 : 0; aim = 0; phase = .3; draw(0); };
