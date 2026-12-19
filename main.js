@@ -12,6 +12,7 @@ const SKY = [
   ['#0d5670', '#3f9fa8', '#ffe0a6', '#6f95a0', '#4c7d62', '#cb7f3b', '#eeb064', .24, 'sand', .37, 0],
   ['#6a2350', '#c9526a', '#ffc48c', '#8c4a6c', '#68345a', '#b8623a', '#dd8a50', .42, 'law', 1, 0],
   ['#3c1650', '#93346f', '#ff9470', '#6d2f68', '#4c1f50', '#8f4238', '#b85f48', .58, 'code', 1, .4],
+  ['#2a1042', '#6e2862', '#e8685e', '#54265c', '#3a1848', '#7d3a37', '#a25244', .74, 'sand', .37, .7],
   ['#1b0c33', '#4a1c55', '#b03a5c', '#3b1a4c', '#2a123a', '#6b2f36', '#8f4540', .9, 'sand', .62, 1],
 ];
 const GLYPH = { code: ['{ }', '< >', ';', '=>', '( )', '//', '[ ]', '0', '1'], law: ['§', 'مادة', 'حق', 'عدل', 'فصل'] };
@@ -44,8 +45,36 @@ PHOTOS.forEach((p, i) => {
 });
 $('#big').onclick = e => e.currentTarget.close();
 
+// ---------- الفيديوهات: كيتحملو غير ملي يورك عليهم
+const YT = 'https://www.youtube-nocookie.com';
+function stopVideo() { if (video) { video.frame.remove(); video = null; volume(); } }
+VIDEOS.forEach(v => {
+  const d = document.createElement('div'); d.className = 'vid';
+  d.innerHTML = '<div class="scr"><button><img alt=""><svg viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="33" fill="#f2b632"/><path d="M27 20l22 14-22 14z" fill="#2b0d12"/></svg></button></div><p><span></span><a target="_blank" rel="noopener"></a></p>';
+  const b = d.querySelector('button'), l = d.querySelector('a');
+  b.setAttribute('aria-label', 'شغل لقطة البارود: ' + v.cap);
+  d.querySelector('img').src = `https://i.ytimg.com/vi/${v.id}/${v.thumb}.jpg`;
+  d.querySelector('span').textContent = v.cap; l.textContent = v.by; l.href = `https://www.youtube.com/watch?v=${v.id}&t=${v.from}s`;
+  b.onclick = () => {
+    stopVideo();
+    const f = document.createElement('iframe');
+    f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true; f.title = v.cap; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.src = `${YT}/embed/${v.id}?autoplay=1&start=${v.from}&end=${v.to}&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    f.onload = () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: v.id }), YT);
+    b.after(f); video = { frame: f }; volume();
+  };
+  $('.vids').append(d);
+});
+addEventListener('message', e => { // ملي تسالي اللقطة كنرجعو للصورة
+  if (e.origin !== YT || !video || e.source !== video.frame.contentWindow) return;
+  let m; try { m = JSON.parse(e.data); } catch { return; }
+  const st = m.event === 'onStateChange' ? m.info : m.info?.playerState;
+  if (st === 1) video.ran = true;
+  if (st === 0 && video.ran) stopVideo();
+});
+
 // ---------- الصوت: شاعل من اللول. المتصفح كيمنعو حتى يورك الزائر أول مرة، وديك الساعة كينطلق بوحدو
-let ac, master, snd = true;
+let ac, master, snd = true, video = null;
 const files = {}, clips = {}, playing = new Set();
 for (const n of ['call1', 'call2', 'call3', 'cheer']) files[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 const live = () => ac && ac.state === 'running';
@@ -75,7 +104,9 @@ function play(n, vol = 1) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = clips[n]; g.gain.value = vol;
   s.connect(g).connect(master); s.start(); playing.add(s); s.onended = () => playing.delete(s);
 }
-function setSound(on) { snd = on; wake(); master.gain.value = on ? 1 : 0; label(); }
+// الفيديو كيخدم: كنسكتو الحوافر باش يتسمع البارود ديالو
+const volume = () => { if (master) master.gain.value = snd && !video ? 1 : 0; };
+function setSound(on) { snd = on; wake(); volume(); label(); }
 $('#snd').onclick = () => setSound(!(snd && live()));
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, e => { if (snd && !live() && !e.target.closest?.('#snd')) wake(); }, { passive: true });
 wake(); label();
@@ -180,7 +211,7 @@ function draw(dt) {
   const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom;
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
   const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
-  if (i === 5 || (i === 4 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
+  if (i === 6 || (i === 5 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
   const want = shotAt >= 2.8 && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
   const put = (x, y, o, k = 1) => {
@@ -231,7 +262,7 @@ function draw(dt) {
     }
     c.globalAlpha = 1;
     if (a > 7) { stopShot(); $('#shot').textContent = 'عاود الطلقة'; }
-    else if (i < 5) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
+    else if (i < 6) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
   }
   if (flash > 0) { c.fillStyle = `rgba(255,238,200,${flash * .75})`; c.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.4); if (!dt) flash = 0; }
 }
@@ -254,12 +285,13 @@ function frame(ms) {
   dist += v * dt; const old = phase; phase += dt * (1.55 + (v - 330) / 800);
   if (jumpV || jumpY > 0) { jumpY += jumpV * dt; jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = jumpV = 0; if (snd) noise(.2, 260, .5); } }
   else if (snd) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
+  if (video && !document.fullscreenElement && scene().i !== 5) stopVideo();
   pics(); draw(dt); requestAnimationFrame(frame);
 }
-addEventListener('pointerdown', e => { if (!e.target.closest('button,dialog,pre,figure') && e.clientY > innerHeight * .5) jump(); });
+addEventListener('pointerdown', e => { if (!e.target.closest('button,a,dialog,pre,figure,.vid') && e.clientY > innerHeight * .5) jump(); });
 resize();
 if (still) { // بلا حركة: كنرسمو غير مع السكرول
-  const one = () => { pics(); sorba = scene().i === 5 ? 1 : 0; aim = 0; phase = .3; draw(0); };
+  const one = () => { pics(); sorba = scene().i === 6 ? 1 : 0; aim = 0; phase = .3; draw(0); };
   addEventListener('scroll', one, { passive: true }); one(); document.fonts?.ready.then(one);
   $('#shot').addEventListener('click', () => { shotAt = -1; $('#fire').classList.remove('on'); const n = nameTargets(); one(); c.fillStyle = '#ffd45e'; n.pts.forEach(p => { c.beginPath(); c.arc(p[0], p[1], n.st * .45, 0, 7); c.fill(); }); });
 } else requestAnimationFrame(frame);
