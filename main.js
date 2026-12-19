@@ -12,7 +12,6 @@ const SKY = [
   ['#0d5670', '#3f9fa8', '#ffe0a6', '#6f95a0', '#4c7d62', '#cb7f3b', '#eeb064', .24, 'sand', .37, 0],
   ['#6a2350', '#c9526a', '#ffc48c', '#8c4a6c', '#68345a', '#b8623a', '#dd8a50', .42, 'law', 1, 0],
   ['#3c1650', '#93346f', '#ff9470', '#6d2f68', '#4c1f50', '#8f4238', '#b85f48', .58, 'code', 1, .4],
-  ['#2a1042', '#6e2862', '#e8685e', '#54265c', '#3a1848', '#7d3a37', '#a25244', .74, 'sand', .37, .7],
   ['#1b0c33', '#4a1c55', '#b03a5c', '#3b1a4c', '#2a123a', '#6b2f36', '#8f4540', .9, 'sand', .62, 1],
 ];
 const GLYPH = { code: ['{ }', '< >', ';', '=>', '( )', '//', '[ ]', '0', '1'], law: ['§', 'مادة', 'حق', 'عدل', 'فصل'] };
@@ -45,36 +44,8 @@ PHOTOS.forEach((p, i) => {
 });
 $('#big').onclick = e => e.currentTarget.close();
 
-// ---------- الفيديوهات: كيتحملو غير ملي يورك عليهم
-const YT = 'https://www.youtube-nocookie.com';
-function stopVideo() { if (video) { video.frame.remove(); video = null; volume(); } }
-VIDEOS.forEach(v => {
-  const d = document.createElement('div'); d.className = 'vid';
-  d.innerHTML = '<div class="scr"><button><img alt=""><svg viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="33" fill="#f2b632"/><path d="M27 20l22 14-22 14z" fill="#2b0d12"/></svg></button></div><p><span></span><a target="_blank" rel="noopener"></a></p>';
-  const b = d.querySelector('button'), l = d.querySelector('a');
-  b.setAttribute('aria-label', 'شغل لقطة البارود: ' + v.cap);
-  d.querySelector('img').src = `https://i.ytimg.com/vi/${v.id}/${v.thumb}.jpg`;
-  d.querySelector('span').textContent = v.cap; l.textContent = v.by; l.href = `https://www.youtube.com/watch?v=${v.id}&t=${v.from}s`;
-  b.onclick = () => {
-    stopVideo();
-    const f = document.createElement('iframe');
-    f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true; f.title = v.cap; f.referrerPolicy = 'strict-origin-when-cross-origin';
-    f.src = `${YT}/embed/${v.id}?autoplay=1&start=${v.from}&end=${v.to}&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-    f.onload = () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: v.id }), YT);
-    b.after(f); video = { frame: f }; volume();
-  };
-  $('.vids').append(d);
-});
-addEventListener('message', e => { // ملي تسالي اللقطة كنرجعو للصورة
-  if (e.origin !== YT || !video || e.source !== video.frame.contentWindow) return;
-  let m; try { m = JSON.parse(e.data); } catch { return; }
-  const st = m.event === 'onStateChange' ? m.info : m.info?.playerState;
-  if (st === 1) video.ran = true;
-  if (st === 0 && video.ran) stopVideo();
-});
-
 // ---------- الصوت: شاعل من اللول. المتصفح كيمنعو حتى يورك الزائر أول مرة، وديك الساعة كينطلق بوحدو
-let ac, master, snd = true, video = null;
+let ac, master, snd = true;
 const files = {}, clips = {}, playing = new Set();
 for (const n of ['sorba']) files[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 const live = () => ac && ac.state === 'running';
@@ -104,8 +75,7 @@ function play(n, vol = 1) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = clips[n]; g.gain.value = vol;
   s.connect(g).connect(master); s.start(); playing.add(s); s.onended = () => playing.delete(s); return ac.currentTime;
 }
-// الفيديو كيخدم: كنسكتو الحوافر باش يتسمع البارود ديالو
-const volume = () => { if (master) master.gain.value = snd && !video ? 1 : 0; };
+const volume = () => { if (master) master.gain.value = snd ? 1 : 0; };
 function setSound(on) { snd = on; wake(); volume(); label(); }
 $('#snd').onclick = () => setSound(!(snd && live()));
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, e => { if (snd && !live() && !e.target.closest?.('#snd')) wake(); }, { passive: true });
@@ -122,6 +92,7 @@ $('#jump').onclick = jump;
 // ---------- البارود
 $('#shot').onclick = () => {
   if (shotAt >= 0) return;
+  playing.forEach(s => s.stop()); t0 = null; held = 0; name = [];
   shotAt = 0; $('#fire').classList.add('on');
 };
 function nameTargets() { // كنحولو السمية لنقط
@@ -182,34 +153,35 @@ function tent(x, y, s, dark) { // الخزانة
   c.restore();
 }
 const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random() * .5, rnd(.6, 1.7), rnd(0, 6)]);
-const SORBA = [['أدهم', '#0c6b4f', -.95, -.10], ['أشهب', '#c2132f', -.48, -.055], ['أشقر', '#d98a1c', .5, -.055], ['أدهم', '#1d5f8a', .98, -.10]];
+const SORBA = [['أدهم', '#0c6b4f', -.95, -.055], ['أشهب', '#c2132f', -.48, -.015], ['أشقر', '#d98a1c', .5, -.015], ['أدهم', '#1d5f8a', .98, -.055]];
 
 function draw(dt) {
   const { i, f, s } = scene(), [top, midc, low, far, near, gr, grl, sun, dust, zoom, night] = s;
   const wide = W > 820, gy = H * (wide ? .86 : .9);
+  const hz = gy - H * .13 * (1 - (1 - sorba) ** 2); // الأفق: كيطلع فالختام باش السربة كاملة تجري فوق الأرض
   // السما
-  let g = c.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, top); g.addColorStop(.55, midc); g.addColorStop(.92, low);
+  let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, top); g.addColorStop(.55, midc); g.addColorStop(.92, low);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   if (night > .02) { c.fillStyle = '#fff'; stars.forEach(p => { c.globalAlpha = night * (.5 + .4 * Math.sin(now * 2 + p[3])); c.beginPath(); c.arc(p[0] * W, p[1] * H, p[2], 0, 7); c.fill(); }); c.globalAlpha = 1; }
-  const sx = W * (wide ? .3 : .34), sy = gy * mix(.12, 1.05, wide ? sun : Math.max(sun, .42)), sr = Math.min(W, H) * (wide ? .15 : .17);
+  const sx = W * (wide ? .3 : .34), sy = hz * mix(.12, 1.05, wide ? sun : Math.max(sun, .42)), sr = Math.min(W, H) * (wide ? .15 : .17);
   c.fillStyle = 'rgba(255,226,160,.16)'; c.beginPath(); c.arc(sx, sy, sr * 1.5, 0, 7); c.fill();
   c.fillStyle = '#ffdf9a'; c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
-  ridge(gy - H * .05, H * .13, .05, .006, .013, far, true);
-  ridge(gy - H * .01, H * .07, .14, .004, .011, near);
+  ridge(hz - H * .05, H * .13, .05, .006, .013, far, true);
+  ridge(hz - H * .01, H * .07, .14, .004, .011, near);
   // الخزاين
   const gap = Math.max(420, W * .5), ts = Math.min(1.15, H / 780), td = dist * .32;
-  for (let k = Math.floor(-td / gap) - 1; k * gap + td < W + 160; k++) { const x = k * gap + td; if (x > -160) { tent(x, gy - H * .012, ts, night > .5); tent(x + 128 * ts, gy - H * .012, ts * .66, night > .5); } }
+  for (let k = Math.floor(-td / gap) - 1; k * gap + td < W + 160; k++) { const x = k * gap + td; if (x > -160) { tent(x, hz - H * .012, ts, night > .5); tent(x + 128 * ts, hz - H * .012, ts * .66, night > .5); } }
   // الأرض
-  g = c.createLinearGradient(0, gy - H * .02, 0, H); g.addColorStop(0, grl); g.addColorStop(1, gr);
-  c.fillStyle = g; c.fillRect(0, gy - H * .02, W, H);
+  g = c.createLinearGradient(0, hz - H * .02, 0, H); g.addColorStop(0, grl); g.addColorStop(1, gr);
+  c.fillStyle = g; c.fillRect(0, hz - H * .02, W, H);
   c.strokeStyle = 'rgba(70,20,10,.2)'; c.lineCap = 'round';
-  for (let k = 0; k < 26; k++) { const d = (k % 6 + 1) / 6, x = mod(k * 397 + dist * mix(.7, 1.5, d), W + 240) - 120; c.lineWidth = 1 + d * 3; c.beginPath(); c.moveTo(x, gy + d * (H - gy)); c.lineTo(x + 40 + d * 70, gy + d * (H - gy)); c.stroke(); }
+  for (let k = 0; k < 26; k++) { const d = (k % 6 + 1) / 6, x = mod(k * 397 + dist * mix(.7, 1.5, d), W + 240) - 120; c.lineWidth = 1 + d * 3; c.beginPath(); c.moveTo(x, hz + d * (H - hz)); c.lineTo(x + 40 + d * 70, hz + d * (H - hz)); c.stroke(); }
 
   // العود
   const sc = (wide ? Math.min(H * .60 / 265, W * .40 / 250) : Math.min(H * .37 / 265, W * .74 / 250)) * zoom;
   const away = (1 - clamp((intro - RIDE) / 2.3)) ** 3 * (W + 260 * sc);
   const bx = away + W * (wide ? mix(.29, .5, clamp((1 - zoom) / .38)) : .5);
-  if (i === 6 || (i === 5 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
+  if (i === 5 || (i === 4 && f > 0)) sorba = Math.min(1, sorba + dt * .9); else sorba = Math.max(0, sorba - dt * 1.6);
   const want = shotAt >= AIM && shotAt < FIRE + 1.3 ? 1 : 0; aim += (want - aim) * Math.min(1, dt * 7);
   muzzles = [];
   const put = (x, y, o, k = 1) => {
@@ -220,7 +192,7 @@ function draw(dt) {
   };
   if (sorba > 0) {
     const e = 1 - (1 - sorba) ** 3, sp = wide ? 330 * sc : 150 * sc;
-    SORBA.forEach(([ct, col, ox, oy], n) => put(mix(W + 260 + n * 90, bx + ox * sp * (wide ? 1.1 : 1), e), gy + oy * H * .8, { t: phase + n * .13, coat: ct, saddle: col }, 1 + oy * 1.6));
+    SORBA.forEach(([ct, col, ox, oy], n) => put(mix(W + 260 + n * 90, bx + ox * sp * (wide ? 1.1 : 1), e), gy + oy * H, { t: phase + n * .13, coat: ct, saddle: col }, 1 + oy * 2));
   }
   const hy = gy + H * .035;
   put(bx, hy, { t: jumpY > 0 ? .9 : phase, coat, face, jy: jumpY, pitch: jumpY > 0 ? clamp(jumpV / 2200, -.22, .22) : 0 });
@@ -253,7 +225,7 @@ function draw(dt) {
     if (t0 === null && shotAt >= START) {
       const sound = play('sorba');
       if (sound !== null) t0 = sound; else if (snd && (held += dt || 5) < 2) shotAt = START; else t0 = -1;
-    } else if (t0 >= 0 && live()) shotAt = Math.max(before, START + ac.currentTime - t0);
+    } else if (t0 !== null && t0 >= 0 && live()) shotAt = Math.max(before, START + ac.currentTime - t0);
     if (before < FIRE && shotAt >= FIRE) fire();
     const a = shotAt - FIRE;
     for (const p of name) {
@@ -263,7 +235,7 @@ function draw(dt) {
     }
     c.globalAlpha = 1;
     if (a > 7) { stopShot(); $('#shot').textContent = 'عاود الطلقة'; }
-    else if (i < 6) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
+    else if (i < 5) { stopShot(); playing.forEach(s => s.stop()); } // خرج من المشهد
   }
   if (flash > 0) { c.fillStyle = `rgba(255,238,200,${flash * .75})`; c.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.4); if (!dt) flash = 0; }
 }
@@ -286,13 +258,12 @@ function frame(ms) {
   dist += v * dt; const old = phase; phase += dt * (1.55 + (v - 330) / 800);
   if (jumpV || jumpY > 0) { jumpY += jumpV * dt; jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = jumpV = 0; if (snd) noise(.2, 260, .5); } }
   else if (snd && shotAt < 0) for (const o of [0, .1, .38, .5]) if (Math.floor(old - o) !== Math.floor(phase - o)) noise(.09, rnd(300, 520), .28);
-  if (video && !document.fullscreenElement && scene().i !== 5) stopVideo();
   pics(); draw(dt); requestAnimationFrame(frame);
 }
-addEventListener('pointerdown', e => { if (!e.target.closest('button,a,dialog,pre,figure,.vid') && e.clientY > innerHeight * .5) jump(); });
+addEventListener('pointerdown', e => { if (!e.target.closest('button,a,dialog,pre,figure') && e.clientY > innerHeight * .5) jump(); });
 resize();
 if (still) { // بلا حركة: كنرسمو غير مع السكرول
-  const one = () => { pics(); sorba = scene().i === 6 ? 1 : 0; aim = 0; phase = .3; draw(0); };
+  const one = () => { pics(); sorba = scene().i === 5 ? 1 : 0; aim = 0; phase = .3; draw(0); };
   addEventListener('scroll', one, { passive: true }); one(); document.fonts?.ready.then(one);
   $('#shot').addEventListener('click', () => { shotAt = -1; $('#fire').classList.remove('on'); const n = nameTargets(); one(); c.fillStyle = '#ffd45e'; n.pts.forEach(p => { c.beginPath(); c.arc(p[0], p[1], n.st * .45, 0, 7); c.fill(); }); });
 } else requestAnimationFrame(frame);
